@@ -7,7 +7,7 @@ KIM API portable models for HOOMD-Blue v0.1
 TODO:
 - NL for ghost atoms 
 - Understand NL for HOOMD, are they MIC?
-- Rename? HOOMD-KIM
+- Rename? HOOMD-KIM, Klue
 - API refine
 
 Instructions:

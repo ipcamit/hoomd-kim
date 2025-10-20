@@ -56,6 +56,15 @@ KimForceCompute::KimForceCompute(std::shared_ptr<SystemDefinition> sysdef,
 
     m_force.zeroFill();
     m_virial.zeroFill();
+
+    unsigned int n_types = m_sysdef->getParticleData()->getNTypes();
+
+    // set the cutoff manually here as we cant in the main window
+    for (unsigned int i = 0; i < n_types; i++) {
+        for (unsigned int j = 0; j < n_types; j++) {
+            m_nlist->setRcut(i, j, m_influence_distance);
+        }
+    }
     }
 
 KimForceCompute::~KimForceCompute() = default;

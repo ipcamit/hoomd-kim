@@ -77,11 +77,11 @@ class KimForce(md_force.Force):
             self.time_unit,
         )
 
-        max_cut = float(self._cpp_obj.maximum_cutoff)
-        if max_cut > 0.0 and hasattr(self.nlist, "r_cut"):
-            current = getattr(self.nlist.r_cut, "default", 0.0) or 0.0
-            if max_cut > current:
-                self.nlist.r_cut.default = max_cut
+        # max_cut = float(self._cpp_obj.influence_distance)
+        # if max_cut > 0.0 and hasattr(self.nlist, "r_cut"):
+        #     current = getattr(self.nlist.r_cut, "default", 0.0) or 0.0
+        #     if max_cut > current:
+        #         self.nlist.r_cut.default = max_cut
 
     def _detach_hook(self):
         if self.nlist is not None and self.nlist._attached:
@@ -92,3 +92,6 @@ class KimForce(md_force.Force):
         if attr == "nlist" and self.is_attached:
             raise RuntimeError("Cannot change neighbor list after attaching kim_force.KimForce.")
         super()._setattr_param(attr, value)
+
+    def get_influence_distance(self):
+        return self._cpp_obj.influence_distance
