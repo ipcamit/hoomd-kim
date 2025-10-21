@@ -9,20 +9,20 @@ This package provides support for running OpenKIM portable models with HOOMD-blu
 To install
 
 ```bash
-git clone https://github.com/ipcamit/kim_force
-cmake -S kim_force -B kim_force/build -DHOOMD_DIR=/path/to/hoomd -DKIM-API_DIR=/path/to/kim-api
-cmake --build kim_force/build
-cmake --install kim_force/build --prefix /path/to/correct/hoomd/prefix
+git clone https://github.com/ipcamit/hoomd-kim
+cmake -S hoomd-kim -B hoomd-kim/build -DHOOMD_DIR=/path/to/hoomd -DKIM-API_DIR=/path/to/kim-api
+cmake --build hoomd-kim/build
+cmake --install hoomd-kim/build --prefix /path/to/correct/hoomd/prefix
 python examples/run_kim_model.py
 ```
 
 for example, if you are within a conda env, and using KIM-API installed at `/opt/kim_api/install` location, the commands look like below:
 
 ```bash
-git clone https://github.com/ipcamit/kim_force
-cmake -S kim_force -B kim_force/build -DHOOMD_DIR=$CONDA_PREFIX/lib/python3.9/site-packages -DKIM-API_DIR=/opt/kim_api/install/share/cmake/kim-api
-cmake --build kim_force/build
-cmake --install kim_force/build --prefix "$CONDA_PREFIX"
+git clone https://github.com/ipcamit/hoomd-kim
+cmake -S hoomd-kim -B hoomd-kim/build -DHOOMD_DIR=$CONDA_PREFIX/lib/python3.9/site-packages -DKIM-API_DIR=/opt/kim_api/install/share/cmake/kim-api
+cmake --build hoomd-kim/build
+cmake --install hoomd-kim/build --prefix "$CONDA_PREFIX"
 python examples/run_kim_model.py
 ```
 
