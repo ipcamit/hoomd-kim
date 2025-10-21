@@ -3,7 +3,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
-namespace hoomd::kim_force::detail {
+namespace hoomd::kim::detail {
 
     void export_KimForceCompute(pybind11::module& m)
     {
@@ -35,8 +35,9 @@ namespace hoomd::kim_force::detail {
                 .def_property_readonly("maximum_cutoff", &KimForceCompute::getMaximumCutoff);
     }
 
-}
+} // namespace hoomd::kim::detail
 
-PYBIND11_MODULE(_kim_force, m) {
-    hoomd::kim_force::detail::export_KimForceCompute(m);
+PYBIND11_MODULE(_kim, m)
+    {
+    hoomd::kim::detail::export_KimForceCompute(m);
     }

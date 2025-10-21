@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace hoomd::kim_force
+namespace hoomd::kim
     {
 
 class KimNeighborContext
@@ -64,6 +64,9 @@ class KimNeighborContext
         };
 
     struct GhostKeyHash
+    // boost like hash
+    // TODO: switch to more performant hash?
+    // Easier will be to just recompute the nl using KIMPY code
         {
         std::size_t operator()(const GhostKey& key) const noexcept
             {
@@ -93,5 +96,4 @@ class KimNeighborContext
     std::unordered_map<GhostKey, int, GhostKeyHash> m_padding_lookup;
     };
 
-    } // namespace hoomd::kim_force
-
+    } // namespace hoomd::kim

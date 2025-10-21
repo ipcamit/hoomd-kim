@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 
-namespace hoomd::kim_force
+namespace hoomd::kim
     {
 
 KimForceCompute::KimForceCompute(std::shared_ptr<SystemDefinition> sysdef,
@@ -215,4 +215,4 @@ void KimForceCompute::computeForces(uint64_t timestep)
     m_external_energy = m_supports_energy ? static_cast<Scalar>(m_partial_energy) : Scalar(0.0);
     }
 
-    } // namespace hoomd::kim_force
+    } // namespace hoomd::kim

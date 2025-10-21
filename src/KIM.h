@@ -6,7 +6,7 @@
 #include <vector>
 
 
-namespace hoomd::kim_force
+namespace hoomd::kim
     {
 
 //! Thin C++ wrapper around the KIM-API model and compute arguments
@@ -68,5 +68,4 @@ class Kim
     bool m_supports_forces = false;
     };
 
-    } // namespace hoomd::kim_force
-
+    } // namespace hoomd::kim

@@ -5,7 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace hoomd::kim_force
+namespace hoomd::kim
     {
 
 namespace
@@ -190,4 +190,4 @@ int KimNeighborContext::getOrCreateGhost(const GhostKey& key, const Scalar3& unw
     return new_index;
     }
 
-    } // namespace hoomd::kim_force
+    } // namespace hoomd::kim

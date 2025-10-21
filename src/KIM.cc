@@ -8,11 +8,11 @@
 #include <KIM_SpeciesName.hpp>
 #include <KIM_SupportStatus.hpp>
 
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
-#include <iostream>
 
-namespace hoomd::kim_force {
+namespace hoomd::kim {
 
     Kim::Kim(const std::string& model_name,
              const KIM::Numbering numbering,
@@ -49,10 +49,7 @@ namespace hoomd::kim_force {
         int number_of_neighbor_lists = 0;
         m_model->GetNeighborListPointers(&number_of_neighbor_lists, &cutoffs, &ghost_flags);
 
-        if (number_of_neighbor_lists <= 0)
-        {
-            throw std::runtime_error("KIM model reported zero neighbor lists.");
-        }
+        if (!static_cast<bool>(*ghost_flags)) throw std::runtime_error("This model requires neighbors of padding atoms,it is not supported yet\n");
 
         m_neighbor_cutoffs.assign(cutoffs, cutoffs + number_of_neighbor_lists);
 
@@ -104,12 +101,6 @@ namespace hoomd::kim_force {
                                   double * const coordinates,
                                   double * const partialForces,
                                   double * const partialEnergy) const {
-        for (int i = 0; i < *numberOfParticles;i++) {
-            for (int j=0; j < 3; j++) {
-                std::cout << coordinates[i * 3 + j] << " ";
-            }
-            std::cout << "\n";
-        }
         auto err = m_compute_arguments->SetArgumentPointer(KIM::COMPUTE_ARGUMENT_NAME::numberOfParticles, numberOfParticles)
                    || m_compute_arguments->SetArgumentPointer(KIM::COMPUTE_ARGUMENT_NAME::particleSpeciesCodes, particleSpeciesCodes)
                    || m_compute_arguments->SetArgumentPointer(KIM::COMPUTE_ARGUMENT_NAME::particleContributing, particleContributing)
@@ -141,4 +132,4 @@ namespace hoomd::kim_force {
         if (err) throw std::runtime_error("Compute");
     }
 
-}
+} // namespace hoomd::kim

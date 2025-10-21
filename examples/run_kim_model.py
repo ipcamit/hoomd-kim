@@ -1,7 +1,7 @@
 import hoomd
 import hoomd.md
 
-from hoomd import kim_force
+from hoomd.kim import KIMModel
 
 import numpy as np
 from ase.build import bulk
@@ -19,23 +19,6 @@ from ase.calculators.kim.kim import KIM
 #     return snap
 
 def ase_to_hoomd(atoms, communicator, wrap=True):
-    """
-    Convert ASE Atoms object to HOOMD snapshot.
-
-    Parameters:
-    -----------
-    atoms : ase.Atoms
-        ASE Atoms object to convert
-    communicator : hoomd.communicator
-        HOOMD communicator object
-    wrap : bool
-        Whether to wrap positions into the box
-
-    Returns:
-    --------
-    snap : hoomd.Snapshot
-        HOOMD snapshot with the atomic system
-    """
     # Create HOOMD snapshot
     snap = hoomd.Snapshot(communicator)
 
@@ -76,14 +59,14 @@ def main():
     # snap = build_pair(device.communicator, separation=3.0)
     si = bulk("Si", cubic=True)
     si = si * (2,2,2)
-    print(si.cell, si.positions)
     snap = ase_to_hoomd(si, device.communicator)
 
     sim.create_state_from_snapshot(snap)
 
-    kim_model = "SW_StillingerWeber_1985_Si__MO_405512056662_006"
+    # kim_model = "SW_StillingerWeber_1985_Si__MO_405512056662_006"
+    kim_model = "TorchML_MACE_GuptaTadmorMartiniani_2024_Si__MO_781946209112_001"
     cell = hoomd.md.nlist.Cell(buffer=0.4)
-    kim = kim_force.KimForce(filter=hoomd.filter.All(), model=kim_model, nlist=cell)
+    kim = KIMModel(filter=hoomd.filter.All(), model=kim_model, nlist=cell)
 
     integrator = hoomd.md.Integrator(dt=0.001)
     integrator.forces.append(kim)

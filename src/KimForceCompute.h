@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace hoomd::kim_force
+namespace hoomd::kim
     {
 
 class KimForceCompute : public ForceCompute
@@ -78,4 +78,4 @@ class KimForceCompute : public ForceCompute
     std::string m_model_name;
     };
 
-    } // namespace hoomd::kim_force
+    } // namespace hoomd::kim

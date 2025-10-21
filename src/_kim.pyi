@@ -1,7 +1,5 @@
-# _kim_force.pyi
+# _kim.pyi
 from __future__ import annotations
-
-from typing import Any
 
 # These imports are for type checking only; the stubs don't execute at runtime.
 # If your HOOMD Python API exposes different paths, adjust the imports below.

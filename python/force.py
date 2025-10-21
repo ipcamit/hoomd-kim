@@ -8,11 +8,11 @@ from hoomd.md import _md
 from hoomd.md import force as md_force
 from hoomd.md import nlist as md_nlist
 
-from . import _kim_force
+from . import _kim
 
 
-class KimForce(md_force.Force):
-    """KIM-API backed force that delegates evaluations to a portable model."""
+class KIMModel(md_force.Force):
+    """Force wrapper that delegates evaluations to an OpenKIM portable model."""
 
     def __init__(
         self,
@@ -52,7 +52,7 @@ class KimForce(md_force.Force):
     def _attach_hook(self):
         sim = self._simulation
         if not isinstance(sim.device, hoomd.device.CPU):
-            raise RuntimeError("kim_force.KimForce currently supports CPU devices only.")
+            raise RuntimeError("hoomd.kim.KIMModel currently supports CPU devices only.")
 
         if self.nlist is None:
             self.nlist = md_nlist.Cell()
@@ -64,7 +64,7 @@ class KimForce(md_force.Force):
         self.nlist._cpp_obj.setStorageMode(_md.NeighborList.storageMode.full)
 
         group = sim.state._get_group(self.filter)
-        self._cpp_obj = _kim_force.KimForceCompute(
+        self._cpp_obj = _kim.KimForceCompute(
             sim.state._cpp_sys_def,
             group,
             self.nlist._cpp_obj,
@@ -90,7 +90,7 @@ class KimForce(md_force.Force):
 
     def _setattr_param(self, attr, value):
         if attr == "nlist" and self.is_attached:
-            raise RuntimeError("Cannot change neighbor list after attaching kim_force.KimForce.")
+            raise RuntimeError("Cannot change neighbor list after attaching hoomd.kim.KIMModel.")
         super()._setattr_param(attr, value)
 
     def get_influence_distance(self):

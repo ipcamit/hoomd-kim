@@ -1,3 +1,3 @@
-from .force import KimForce
+from .force import KIMModel
 
-__all__ = ["KimForce"]
+__all__ = ["KIMModel"]
