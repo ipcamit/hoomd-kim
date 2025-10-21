@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KIM.h"
+#include "KimNeighborContext.h"
 
 #include <hoomd/ForceCompute.h>
 #include <hoomd/md/NeighborList.h>
@@ -45,11 +46,6 @@ class KimForceCompute : public ForceCompute
     void computeForces(uint64_t timestep) override;
 
     private:
-    struct NeighborContext
-        {
-        KimForceCompute* parent = nullptr;
-        };
-
     static int neighborCallback(void* data_object,
                                 int number_of_neighbor_lists,
                                 double const* cutoffs,
@@ -58,16 +54,11 @@ class KimForceCompute : public ForceCompute
                                 int* number_of_neighbors,
                                 int const** neighbors);
 
-    int provideNeighbors(int neighbor_list_index,
-                         int particle_index,
-                         int* number_of_neighbors,
-                         int const** neighbors,
-                         double cutoff);
-
     void prepareSpeciesMap();
 
     std::shared_ptr<md::NeighborList> m_nlist;
     std::unique_ptr<Kim> m_kim;
+    KimNeighborContext m_neighbor_context;
 
     double m_influence_distance = 0.0;
     std::vector<double> m_neighbor_cutoffs;
@@ -79,15 +70,12 @@ class KimForceCompute : public ForceCompute
     std::vector<int> m_particle_species;
     std::vector<int> m_particle_contributing;
     std::vector<double> m_coordinates;
+    std::vector<int> m_particle_index_map;
     std::vector<double> m_force_buffer;
     double m_partial_energy = 0.0;
     int m_number_of_particles = 0;
 
-    std::vector<std::vector<int>> m_neighbor_lists;
-
-    NeighborContext m_neighbor_context;
     std::string m_model_name;
     };
 
     } // namespace hoomd::kim_force
-

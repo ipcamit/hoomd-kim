@@ -90,19 +90,22 @@ def main():
     thermostat = hoomd.md.methods.thermostats.MTTK(kT=1.0, tau=0.5)
     integrator.methods.append(hoomd.md.methods.ConstantVolume(filter=hoomd.filter.All(), thermostat=thermostat))
 
+    thermo = hoomd.md.compute.ThermodynamicQuantities(filter=hoomd.filter.All())
+    sim.operations.computes.append(thermo)
+
     sim.operations.integrator = integrator
     #sim.state.thermalize_particle_momenta(filter=hoomd.filter.All(), kT=1.0)
 
     sim.run(0)
-
+    print(f"HOOMD energies | potential: {thermo.potential_energy:.6f} ")
     with kim.cpu_local_force_arrays as arrays:
         print("First particle force:", arrays.force[0])
         print("Second particle force:", arrays.force[1])
 
-    # ase_calc = KIM("SW_StillingerWeber_1985_Si__MO_405512056662_006")
-    # si.calc = ase_calc
+    ase_calc = KIM("SW_StillingerWeber_1985_Si__MO_405512056662_006")
+    si.calc = ase_calc
     # si.set_pbc([False, False, False])
-    # print(si.get_potential_energy(), si.get_forces())
+    print(si.get_potential_energy(), si.get_forces()[0:2,:])
 
 if __name__ == "__main__":
     main()

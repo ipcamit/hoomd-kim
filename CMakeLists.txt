@@ -6,6 +6,7 @@ find_package(KIM-API 2.2 REQUIRED CONFIG)
 
 hoomd_add_module(_kim_force MODULE
     src/KimForceCompute.cc
+    src/KimNeighborContext.cc
     src/KIM.cc
     src/module.cc)
 

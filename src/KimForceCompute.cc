@@ -19,8 +19,9 @@ KimForceCompute::KimForceCompute(std::shared_ptr<SystemDefinition> sysdef,
                                  const std::string& charge_unit,
                                  const std::string& temperature_unit,
                                  const std::string& time_unit)
-    : ForceCompute(std::move(sysdef)),
+    : ForceCompute(sysdef),
       m_nlist(std::move(nlist)),
+      m_neighbor_context(m_sysdef, m_nlist),
       m_model_name(model_name)
     {
     if (!m_nlist) throw std::invalid_argument("KimForceCompute requires a neighbor list.");
@@ -49,7 +50,6 @@ KimForceCompute::KimForceCompute(std::shared_ptr<SystemDefinition> sysdef,
     m_supports_energy = m_kim->supportsEnergy();
     m_supports_forces = m_kim->supportsForces();
 
-    m_neighbor_context.parent = this;
     m_kim->setNeighborListCallback(&KimForceCompute::neighborCallback, &m_neighbor_context);
 
     prepareSpeciesMap();
@@ -97,9 +97,8 @@ int KimForceCompute::neighborCallback(void* data_object,
                                       int* number_of_neighbors,
                                       int const** neighbors)
     {
-    std::cout << "Called neighbor callback for " << particle_index <<"\n";
-    auto* context = static_cast<NeighborContext*>(data_object);
-    if (!context || !context->parent)
+    auto* context = static_cast<KimNeighborContext*>(data_object);
+    if (!context)
         {
         return 1;
         }
@@ -109,114 +108,95 @@ int KimForceCompute::neighborCallback(void* data_object,
         return 1;
         }
 
-    return context->parent->provideNeighbors(neighbor_list_index,
-                                             particle_index,
-                                             number_of_neighbors,
-                                             neighbors,
-                                             cutoffs[neighbor_list_index]);
-    }
-
-int KimForceCompute::provideNeighbors(int neighbor_list_index,
-                                      int particle_index,
-                                      int* number_of_neighbors,
-                                      int const** neighbors,
-                                      double cutoff)
-    {
-    (void)neighbor_list_index;
-    (void)cutoff;
-    std::cout << "provideNeigh : " << particle_index << " " << cutoff  << "\n";
-
-    if (particle_index < 0 || static_cast<size_t>(particle_index) >= m_neighbor_lists.size())
-        {
-        std::cout << "returning;"<<"\n";
-        return 1;
-        }
-
-    const auto& plist = m_neighbor_lists[particle_index];
-    *number_of_neighbors = static_cast<int>(plist.size());
-    std::cout << "num of neigh" << *number_of_neighbors << "\n";
-    *neighbors = plist.empty() ? nullptr : plist.data();
-    for (int i =0 ; i < *number_of_neighbors; i++) std::cout << (*neighbors)[i] << "|";
-    std::cout << "\n";
-    return 0;
+    const double cutoff = cutoffs ? cutoffs[neighbor_list_index] : 0.0;
+    return context->provideNeighbors(neighbor_list_index,
+                                     particle_index,
+                                     number_of_neighbors,
+                                     neighbors,
+                                     cutoff);
     }
 
 void KimForceCompute::computeForces(uint64_t timestep)
     {
     const unsigned int n_local = m_pdata->getN();
     const unsigned int n_ghost = m_pdata->getNGhosts();
-    const unsigned int n_total = n_local + n_ghost;
+    const unsigned int base_total = n_local + n_ghost;
 
     {
     ArrayHandle<Scalar4> h_pos(m_pdata->getPositions(), access_location::host, access_mode::read);
-
-    m_particle_species.resize(n_total);
-    m_particle_contributing.resize(n_total);
-    m_coordinates.resize(static_cast<size_t>(3) * n_total);
-    m_force_buffer.assign(static_cast<size_t>(3) * n_total, 0.0);
-
-    for (unsigned int i = 0; i < n_total; ++i)
+    m_particle_species.resize(base_total);
+    for (unsigned int i = 0; i < base_total; ++i)
         {
         const Scalar4 pos = h_pos.data[i];
-        m_coordinates[3 * i + 0] = static_cast<double>(pos.x);
-        m_coordinates[3 * i + 1] = static_cast<double>(pos.y);
-        m_coordinates[3 * i + 2] = static_cast<double>(pos.z);
-
         const unsigned int type = __scalar_as_int(pos.w);
         if (type >= m_species_codes.size())
             {
             throw std::runtime_error("Encountered particle with invalid type index while preparing KIM input.");
             }
-
         m_particle_species[i] = m_species_codes[type];
-        m_particle_contributing[i] = (i < n_local) ? 1 : 0;
         }
     }
-
-    m_number_of_particles = static_cast<int>(n_total);
-    m_partial_energy = 0.0;
-
-    double * partial_energy_ptr = nullptr;
-    if (m_supports_energy)
-        {
-        partial_energy_ptr = &m_partial_energy;
-        }
-    m_kim->setComputeArguments(
-        &m_number_of_particles,
-        m_particle_species.data(),
-        m_particle_contributing.data(),
-        m_coordinates.data(),
-        m_force_buffer.data(),
-        partial_energy_ptr);
 
     m_nlist->compute(timestep);
+    m_neighbor_context.update();
 
-    {
-    ArrayHandle<unsigned int> h_n_neigh(m_nlist->getNNeighArray(),
-                                        access_location::host,
-                                        access_mode::read);
-    ArrayHandle<unsigned int> h_nlist(m_nlist->getNListArray(),
-                                      access_location::host,
-                                      access_mode::read);
-    ArrayHandle<size_t> h_head_list(m_nlist->getHeadList(),
-                                    access_location::host,
-                                    access_mode::read);
+    m_particle_index_map = m_neighbor_context.getIndexMap();
+    m_particle_contributing = m_neighbor_context.getParticleContributing();
+    m_coordinates = m_neighbor_context.getCoordinates();
 
-    m_neighbor_lists.resize(n_total);
-    for (unsigned int i = 0; i < n_total; ++i)
+    const size_t total_particles = m_particle_index_map.size();
+    if (m_particle_species.size() < total_particles)
         {
-        const size_t head = h_head_list.data[i];
-        const unsigned int count = h_n_neigh.data[i];
-        auto& list = m_neighbor_lists[i];
-        list.resize(count);
-        for (unsigned int k = 0; k < count; ++k)
+        const auto previous_size = m_particle_species.size();
+        m_particle_species.resize(total_particles);
+        for (size_t idx = previous_size; idx < total_particles; ++idx)
             {
-            list[k] = static_cast<int>(h_nlist.data[head + k]);
+            const int mapped = m_particle_index_map[idx];
+            if (mapped < 0 || static_cast<size_t>(mapped) >= previous_size)
+                {
+                throw std::runtime_error("Invalid mapping for padding atom species assignment.");
+                }
+            m_particle_species[idx] = m_particle_species[static_cast<size_t>(mapped)];
             }
         }
-    }
+    else
+        {
+        for (size_t idx = base_total; idx < total_particles; ++idx)
+            {
+            m_particle_species[idx] = m_particle_species[static_cast<size_t>(m_particle_index_map[idx])];
+            }
+        }
+
+    m_force_buffer.assign(static_cast<size_t>(3) * total_particles, 0.0);
+
+    m_number_of_particles = static_cast<int>(total_particles);
+    m_partial_energy = 0.0;
+
+    double* partial_energy_ptr = m_supports_energy ? &m_partial_energy : nullptr;
+
+    m_kim->setComputeArguments(&m_number_of_particles,
+                               m_particle_species.data(),
+                               m_particle_contributing.data(),
+                               m_coordinates.data(),
+                               m_force_buffer.data(),
+                               partial_energy_ptr);
 
     m_kim->compute();
+
+    for (size_t idx = base_total; idx < total_particles; ++idx)
+        {
+        const int mapped = m_particle_index_map[idx];
+        if (mapped < 0 || static_cast<size_t>(mapped) >= base_total)
+            {
+            throw std::runtime_error("Invalid padding atom mapping encountered while accumulating forces.");
+            }
+        m_force_buffer[static_cast<size_t>(3) * mapped + 0]
+            += m_force_buffer[static_cast<size_t>(3) * idx + 0];
+        m_force_buffer[static_cast<size_t>(3) * mapped + 1]
+            += m_force_buffer[static_cast<size_t>(3) * idx + 1];
+        m_force_buffer[static_cast<size_t>(3) * mapped + 2]
+            += m_force_buffer[static_cast<size_t>(3) * idx + 2];
+        }
 
     m_force.zeroFill();
     m_virial.zeroFill();
@@ -228,19 +208,11 @@ void KimForceCompute::computeForces(uint64_t timestep)
         const Scalar fx = static_cast<Scalar>(m_force_buffer[3 * i + 0]);
         const Scalar fy = static_cast<Scalar>(m_force_buffer[3 * i + 1]);
         const Scalar fz = static_cast<Scalar>(m_force_buffer[3 * i + 2]);
-
-        std::cout << fx << " "
-                  << fy << " "
-                  << fz << "<< \n";
-
         h_force.data[i] = make_scalar4(fx, fy, fz, 0.0);
         }
     }
-
-    std::cout << m_partial_energy << " :Energy\n";
 
     m_external_energy = m_supports_energy ? static_cast<Scalar>(m_partial_energy) : Scalar(0.0);
     }
 
     } // namespace hoomd::kim_force
-
